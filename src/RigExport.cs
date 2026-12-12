@@ -161,8 +161,9 @@ namespace BatchExport
     }
 
     /// <summary>
-    /// A rig hierarchy with its controls' settings and offsets (by control name). CUE4Parse reads both
-    /// into private fields, which the JSON leaves out.
+    /// A rig hierarchy with what the JSON of its elements leaves out: the parents of the controls and
+    /// nulls (CUE4Parse keeps them as dictionary keys, which serialize to a type name), and the
+    /// controls' settings and offsets, which it reads into private fields.
     /// </summary>
     public sealed class RigHierarchyWithControls : URigHierarchy
     {
@@ -176,19 +177,47 @@ namespace BatchExport
         protected override void WriteJson(JsonWriter writer, JsonSerializer serializer)
         {
             base.WriteJson(writer, serializer);
-            writer.WritePropertyName("Controls");
-            writer.WriteStartObject();
-            foreach (var control in Elements.OfType<FRigControlElement>())
+            WriteByName<FRigNullElement>(writer, "Nulls", element => WriteParents(writer, serializer, element));
+            WriteByName<FRigControlElement>(writer, "Controls", element =>
             {
-                writer.WritePropertyName(control.LoadedKey.Name.Text);
-                writer.WriteStartObject();
+                WriteParents(writer, serializer, element);
                 writer.WritePropertyName("Settings");
-                serializer.Serialize(writer, SettingsField.GetValue(control));
+                serializer.Serialize(writer, SettingsField.GetValue(element));
                 writer.WritePropertyName("Offset");
-                serializer.Serialize(writer, OffsetField.GetValue(control));
+                serializer.Serialize(writer, OffsetField.GetValue(element));
+            });
+        }
+
+        private void WriteByName<T>(JsonWriter writer, string name, Action<T> write) where T : FRigBaseElement
+        {
+            writer.WritePropertyName(name);
+            writer.WriteStartObject();
+            foreach (var element in Elements.OfType<T>())
+            {
+                writer.WritePropertyName(element.LoadedKey.Name.Text);
+                writer.WriteStartObject();
+                write(element);
                 writer.WriteEndObject();
             }
             writer.WriteEndObject();
+        }
+
+        private static void WriteParents(JsonWriter writer, JsonSerializer serializer, FRigMultiParentElement element)
+        {
+            writer.WritePropertyName("Parents");
+            writer.WriteStartArray();
+            foreach (var (key, index) in element.IndexLookup.OrderBy(parent => parent.Value))
+            {
+                writer.WriteStartObject();
+                writer.WritePropertyName("Key");
+                serializer.Serialize(writer, key);
+                writer.WritePropertyName("InitialWeight");
+                serializer.Serialize(writer, element.ParentConstraints[index].InitialWeight);
+                writer.WritePropertyName("Weight");
+                serializer.Serialize(writer, element.ParentConstraints[index].Weight);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
         }
     }
 }
