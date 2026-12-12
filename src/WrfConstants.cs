@@ -24,8 +24,11 @@ namespace BatchExport
         /// <summary>Only paths under this root are exported.</summary>
         public const string NeededExportsRoot = "WRFrontiers/Content";
 
-        /// <summary>Asset names with these prefixes are skipped (materials, animations, audio, ...).</summary>
-        public static readonly string[] SkipAssetNamePrefixes = ["M_", "MI_", "MF_", "MLI_", "ABP_", "AS_", "CR_", "AM_", "AKE_"];
+        /// <summary>
+        /// Asset names with these prefixes are skipped (materials, animations, audio, ...). Animation Blueprints
+        /// (ABP_) are exported: the chassis ones hold movement feel values (the jump reaction, the pelvis springs).
+        /// </summary>
+        public static readonly string[] SkipAssetNamePrefixes = ["M_", "MI_", "MF_", "MLI_", "AS_", "CR_", "AM_", "AKE_"];
 
         /// <summary>Only textures under these asset-path prefixes (UI icons, robot customization) are decoded to PNG.</summary>
         public static readonly string[] TextureExportDirectories =
