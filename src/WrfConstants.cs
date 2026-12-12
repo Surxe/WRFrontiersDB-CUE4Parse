@@ -27,7 +27,42 @@ namespace BatchExport
         /// <summary>Asset names with these prefixes are skipped (materials, animations, audio, ...).</summary>
         public static readonly string[] SkipAssetNamePrefixes = ["M_", "MI_", "MF_", "MLI_", "ABP_", "AS_", "CR_", "AM_", "AKE_"];
 
-        /// <summary>Only textures under these asset-path prefixes (UI icons, robot customization) are decoded to PNG.</summary>
+        /// <summary>
+        /// Material instances (MI_) under these asset-path prefixes are exported to JSON despite
+        /// SkipAssetNamePrefixes: a robot part's MI holds its default paint (the Mat0..Mat7
+        /// parameters of M_Robot) and names its mask textures, and the RobotSubmaterials MIs are the
+        /// sub-materials a customization material (SMetaMaterialDataAsset) points at.
+        /// </summary>
+        public static readonly string[] MaterialInstanceExportDirectories =
+        [
+            "WRFrontiers/Content/Sparrow/Art/Robots",
+            "WRFrontiers/Content/Sparrow/Art/Weapons",
+            "WRFrontiers/Content/Sparrow/Art/Modules",
+            "WRFrontiers/Content/Sparrow/Art/TechnicalMaterials/RobotSubmaterials"
+        ];
+
+        /// <summary>
+        /// Robot part masks decoded to PNG: under these asset-path prefixes, textures whose name ends
+        /// with a ModelMaskTextureSuffixes entry. M_Robot reads them as Mask_ID_RGB (_M_ID: which
+        /// of the 8 sub-materials paints each texel) and PartMaskUnique (_M: R scratches, G ambient
+        /// occlusion, B dirt). Most ID masks are T_*_M_ID; a few are T_*_ID (T_Zeus_ID).
+        /// </summary>
+        public static readonly string[] ModelMaskTextureDirectories =
+        [
+            "WRFrontiers/Content/Sparrow/Art/Robots",
+            "WRFrontiers/Content/Sparrow/Art/Weapons",
+            "WRFrontiers/Content/Sparrow/Art/Modules"
+        ];
+
+        public static readonly string[] ModelMaskTextureSuffixes = ["_M", "_ID"];
+
+        /// <summary>
+        /// Path segments whose masks are not decoded: the damaged-part variants (Masks/Damage1,
+        /// Masks/Damage2), which the module models do not use. Their JSON is still exported.
+        /// </summary>
+        public static readonly string[] ModelMaskTextureExcludeSegments = ["/Damage1/", "/Damage2/"];
+
+        /// <summary>Textures under these asset-path prefixes (UI icons, robot customization) are decoded to PNG, as are the robot part masks (ModelMaskTextureDirectories).</summary>
         public static readonly string[] TextureExportDirectories =
         [
             "WRFrontiers/Content/Sparrow/UI",

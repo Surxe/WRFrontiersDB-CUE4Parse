@@ -1,7 +1,7 @@
 # WRFrontiersDB-CUE4Parse
 > C#, Unreal Engine 5, Parse, Export JSON
 
-Exports the assets of **War Robots: Frontiers** to JSON (and PNG for UI icons) using
+Exports the assets of **War Robots: Frontiers** to JSON (and PNG for UI icons and robot part masks) using
 [CUE4Parse](https://github.com/FabianFG/CUE4Parse). It is the export step of the WRF
 database pipeline. It is specific to that game; the generic multi-game tool lives in
 [CUE4P-BatchExport](https://github.com/Surxe/CUE4P-BatchExport).
@@ -12,7 +12,11 @@ One run exports everything, in phases:
 
 1. **Assets**: `.uasset` packages under `WRFrontiers/Content`, as JSON, plus UI icon textures as
    PNG and `.locres` localization files as JSON. Materials, animations, audio and the other
-   prefixes in `src/WrfConstants.cs` are skipped.
+   prefixes in `src/WrfConstants.cs` are skipped, except the material instances (`MI_`) of the
+   robot, weapon and module art and the robot sub-materials, which a rendered robot needs: a part's
+   `MI_` holds its default paint and names its masks. Those masks (`T_*_M_ID`, which sub-material
+   paints each texel, and `T_*_M`: scratches, ambient occlusion, dirt) are decoded to PNG too,
+   except the damaged-part variants.
 2. **Meshes**: static and skeletal meshes (`SM_`, `SK_`, `SKEL_`), as JSON and `.uemodel` geometry.
 3. **Maps**: every released map as a scene, into `<output>/map-export/maps/`. The map list comes
    from the game's own data (see `src/MapList.cs`). See `MAPS.md` for the format.

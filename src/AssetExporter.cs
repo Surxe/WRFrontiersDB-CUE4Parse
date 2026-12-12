@@ -40,16 +40,28 @@ namespace BatchExport
         }
 
         /// <summary>
-        /// Whether a texture's .png should be written. Only textures under
-        /// WrfConstants.TextureExportDirectories (e.g. UI icons) are decoded; model material
-        /// textures are skipped, and so are WrfConstants.TextureExportExcludes.
+        /// Whether a texture's .png should be written. Textures under
+        /// WrfConstants.TextureExportDirectories (UI icons, robot customization) and the robot part
+        /// masks (IsModelMaskTexture) are decoded; other model material textures are skipped, and so
+        /// are WrfConstants.TextureExportExcludes.
         /// </summary>
-        private static bool IsIconTexture(UTexture2D texture, string assetPath)
+        private static bool ShouldDecodeTexture(UTexture2D texture, string assetPath)
         {
             if (WrfConstants.TextureExportExcludes.Any(name => texture.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 return false;
 
-            return WrfConstants.TextureExportDirectories.Any(dir => assetPath.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
+            return WrfConstants.TextureExportDirectories.Any(dir => assetPath.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
+                || IsModelMaskTexture(texture.Name, assetPath);
+        }
+
+        /// <summary>A robot part's ID or wear mask (T_*_M_ID or T_*_ID, T_*_M) under
+        /// WrfConstants.ModelMaskTextureDirectories, outside the damaged-part variants.</summary>
+        public static bool IsModelMaskTexture(string textureName, string assetPath)
+        {
+            return textureName.StartsWith("T_", StringComparison.OrdinalIgnoreCase)
+                && WrfConstants.ModelMaskTextureSuffixes.Any(suffix => textureName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                && WrfConstants.ModelMaskTextureDirectories.Any(dir => assetPath.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
+                && !WrfConstants.ModelMaskTextureExcludeSegments.Any(segment => assetPath.Contains(segment, StringComparison.OrdinalIgnoreCase));
         }
 
         public void ExportAsset(DefaultFileProvider provider, string assetPath)
@@ -87,7 +99,7 @@ namespace BatchExport
                     }
 
                     // Export only the first texture found if texture export is enabled
-                    if (export is UTexture2D texture && !textureExported && IsIconTexture(texture, assetPath))
+                    if (export is UTexture2D texture && !textureExported && ShouldDecodeTexture(texture, assetPath))
                     {
                         try
                         {

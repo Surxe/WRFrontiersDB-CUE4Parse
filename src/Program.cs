@@ -125,11 +125,20 @@ namespace BatchExport
 
             // Skip explicitly-ignored asset classes (materials, animations, audio, ...).
             string fileName = Path.GetFileNameWithoutExtension(assetFilePath);
-            if (WrfConstants.SkipAssetNamePrefixes.Any(prefix => fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+            if (WrfConstants.SkipAssetNamePrefixes.Any(prefix => fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                && !IsExportedMaterialInstance(assetFilePath, fileName))
                 return false;
 
             // Check if file is in any export directory (empty string means export all)
             return targetExportDirectories.Any(dir => string.IsNullOrEmpty(dir) || assetFilePath.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>A robot, weapon or module material instance, or a robot sub-material
+        /// (WrfConstants.MaterialInstanceExportDirectories): exported though MI_ is skipped elsewhere.</summary>
+        private static bool IsExportedMaterialInstance(string assetFilePath, string fileName)
+        {
+            return fileName.StartsWith("MI_", StringComparison.OrdinalIgnoreCase)
+                && WrfConstants.MaterialInstanceExportDirectories.Any(dir => assetFilePath.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
         }
 
         private static DefaultFileProvider CreateIndependentProvider(ExportSettings settings)
