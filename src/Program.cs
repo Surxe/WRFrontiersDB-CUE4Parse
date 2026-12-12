@@ -335,6 +335,7 @@ namespace BatchExport
             }
 
             LoadNativeLibraries(settings);
+            RigExport.Register();
 
             // Landscape collision components keep their cooked collision, which CUE4Parse skips.
             ObjectTypeRegistry.RegisterClass("LandscapeHeightfieldCollisionComponent", typeof(CookedLandscapeCollisionComponent));
