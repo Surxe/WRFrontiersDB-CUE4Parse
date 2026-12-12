@@ -125,7 +125,8 @@ namespace BatchExport
 
             // Skip explicitly-ignored asset classes (materials, animations, audio, ...).
             string fileName = Path.GetFileNameWithoutExtension(assetFilePath);
-            if (WrfConstants.SkipAssetNamePrefixes.Any(prefix => fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+            if (WrfConstants.SkipAssetNamePrefixes.Any(prefix => fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                && !WrfConstants.ExportAssetNameExceptions.IsMatch(fileName))
                 return false;
 
             // Check if file is in any export directory (empty string means export all)
@@ -334,6 +335,7 @@ namespace BatchExport
             }
 
             LoadNativeLibraries(settings);
+            RigExport.Register();
 
             // Landscape collision components keep their cooked collision, which CUE4Parse skips.
             ObjectTypeRegistry.RegisterClass("LandscapeHeightfieldCollisionComponent", typeof(CookedLandscapeCollisionComponent));

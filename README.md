@@ -12,7 +12,8 @@ One run exports everything, in phases:
 
 1. **Assets**: `.uasset` packages under `WRFrontiers/Content`, as JSON, plus UI icon textures as
    PNG and `.locres` localization files as JSON. Materials, animations, audio and the other
-   prefixes in `src/WrfConstants.cs` are skipped.
+   prefixes in `src/WrfConstants.cs` are skipped, except the
+   chassis Control Rigs (`CR_*Chassis*`), which pose the legs.
 2. **Meshes**: static and skeletal meshes (`SM_`, `SK_`, `SKEL_`), as JSON and `.uemodel` geometry.
 3. **Maps**: every released map as a scene, into `<output>/map-export/maps/`. The map list comes
    from the game's own data (see `src/MapList.cs`). See `MAPS.md` for the format.

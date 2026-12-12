@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using CUE4Parse.UE4.Assets.Exports.Texture;
 using CUE4Parse.UE4.Versions;
 using BatchExport.Enums;
@@ -29,6 +30,13 @@ namespace BatchExport
         /// (ABP_) are exported: the chassis ones hold movement feel values (the jump reaction, the pelvis springs).
         /// </summary>
         public static readonly string[] SkipAssetNamePrefixes = ["M_", "MI_", "MF_", "MLI_", "AS_", "CR_", "AM_", "AKE_"];
+
+        /// <summary>
+        /// Asset names exported although a skipped prefix matches them: the chassis Control Rigs
+        /// (CR_*Chassis*), the programs that pose a robot's legs.
+        /// </summary>
+        public static readonly Regex ExportAssetNameExceptions =
+            new(@"^CR_.*Chassis", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>Only textures under these asset-path prefixes (UI icons, robot customization) are decoded to PNG.</summary>
         public static readonly string[] TextureExportDirectories =
