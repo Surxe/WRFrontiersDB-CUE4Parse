@@ -62,14 +62,19 @@ done
 gcc -shared -o "$OUT_DIR/libdetex.so" "${objs[@]}"
 
 # --- Check: each file is an ELF shared object, and detex exports the symbol CUE4Parse looks up ---
+# Each check reads the command's whole output first, then matches it: a `cmd | grep -q` pipe
+# under pipefail fails when grep exits at the first match and cmd dies of the closed pipe.
 for lib in liboodle-data-shared.so libSkiaSharp.so libdetex.so; do
-    head -c 4 "$OUT_DIR/$lib" | grep -q $'^\x7fELF' || { echo "not an ELF library: $lib" >&2; exit 1; }
+    magic="$(od -An -tx1 -N4 "$OUT_DIR/$lib" | tr -d ' \n')"
+    [ "$magic" = 7f454c46 ] || { echo "not an ELF library: $lib" >&2; exit 1; }
 done
-if ldd "$OUT_DIR/libSkiaSharp.so" | grep -qiE "fontconfig|freetype|libpng"; then
+skia_deps="$(ldd "$OUT_DIR/libSkiaSharp.so")"
+if grep -qiE "fontconfig|freetype|libpng" <<<"$skia_deps"; then
     echo "libSkiaSharp.so links system graphics libraries; the release must not depend on them" >&2
     exit 1
 fi
-nm -D "$OUT_DIR/libdetex.so" | grep -q " T detexDecompressTextureLinear" \
+detex_syms="$(nm -D "$OUT_DIR/libdetex.so")"
+grep -q " T detexDecompressTextureLinear" <<<"$detex_syms" \
     || { echo "libdetex.so does not export detexDecompressTextureLinear" >&2; exit 1; }
 
 detex_sha="$(sha256sum "$OUT_DIR/libdetex.so" | cut -d' ' -f1)"

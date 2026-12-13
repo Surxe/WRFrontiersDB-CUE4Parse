@@ -41,8 +41,9 @@ with zipfile.ZipFile(z) as f, open(os.path.join(d, os.path.basename(m)), "wb") a
 extract_one "$WORK/oodle.zip" "bin/oodle-data-shared.dll" "$OUT_DIR"
 
 # --- Check: the file is a PE image ---
-head -c 2 "$OUT_DIR/oodle-data-shared.dll" | grep -q '^MZ' \
-    || { echo "not a Windows DLL: oodle-data-shared.dll" >&2; exit 1; }
+# Read the bytes first, then compare: no `cmd | grep -q` pipe under pipefail.
+magic="$(od -An -tx1 -N2 "$OUT_DIR/oodle-data-shared.dll" | tr -d ' \n')"
+[ "$magic" = 4d5a ] || { echo "not a Windows DLL: oodle-data-shared.dll" >&2; exit 1; }
 
 echo "Windows natives written to $OUT_DIR:"
 ls -l "$OUT_DIR/oodle-data-shared.dll"
