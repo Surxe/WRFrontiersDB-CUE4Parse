@@ -1,3 +1,4 @@
+using CUE4Parse.UE4.Assets;
 using BatchExport.Cli;
 using Spectre.Console.Cli;
 using CUE4Parse.Compression;
@@ -55,7 +56,7 @@ namespace BatchExport
                     ExportMorphTargets = false
                 };
 
-                var exporter = new AssetExporter(exporterOptions, settings.ExportOutputPath!, settings.IsLoggingEnabled);
+                var exporter = new AssetExporter(exporterOptions, settings.ExportOutputPath!, settings.IsLoggingEnabled, settings.IsBlueprintScriptEnabled);
                 exporter.ExportAsset(gameFileProvider, assetPath);
             }
             catch (Exception ex)
@@ -124,7 +125,8 @@ namespace BatchExport
 
             // Skip explicitly-ignored asset classes (materials, animations, audio, ...).
             string fileName = Path.GetFileNameWithoutExtension(assetFilePath);
-            if (WrfConstants.SkipAssetNamePrefixes.Any(prefix => fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+            if (WrfConstants.SkipAssetNamePrefixes.Any(prefix => fileName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                && !WrfConstants.ExportAssetNameExceptions.IsMatch(fileName))
                 return false;
 
             // Check if file is in any export directory (empty string means export all)
@@ -140,6 +142,7 @@ namespace BatchExport
                 StringComparer.Ordinal
             );
             provider.MappingsContainer = new FileUsmapTypeMappingsProvider(settings.MappingFilePath!);
+            provider.ReadScriptData = settings.IsBlueprintScriptEnabled;
             provider.Initialize();
             provider.Mount();
             provider.PostMount();
@@ -332,6 +335,11 @@ namespace BatchExport
             }
 
             LoadNativeLibraries(settings);
+            RigExport.Register();
+
+            // Landscape collision components keep their cooked collision, which CUE4Parse skips.
+            ObjectTypeRegistry.RegisterClass("LandscapeHeightfieldCollisionComponent", typeof(CookedLandscapeCollisionComponent));
+            ObjectTypeRegistry.RegisterClass("LandscapeMeshCollisionComponent", typeof(CookedLandscapeMeshCollisionComponent));
 
             Utils.LogInfo("Creating version container and file provider...", settings.IsLoggingEnabled);
             Utils.LogInfo($"Game directory: {settings.PakFilesDirectory}", settings.IsLoggingEnabled);
@@ -343,6 +351,8 @@ namespace BatchExport
 
             Utils.LogInfo("Setting mappings...", settings.IsLoggingEnabled);
             fileProvider.MappingsContainer = new FileUsmapTypeMappingsProvider(settings.MappingFilePath!);
+            fileProvider.ReadScriptData = settings.IsBlueprintScriptEnabled;
+            Utils.LogInfo($"Blueprint bytecode and decompiled .cpp: {(settings.IsBlueprintScriptEnabled ? "on" : "off")}", settings.IsLoggingEnabled);
 
             Utils.LogInfo("Initializing provider...", settings.IsLoggingEnabled);
             fileProvider.Initialize();
@@ -381,11 +391,13 @@ namespace BatchExport
             // Backstop for a mesh that the name prefix missed and that lands in the asset phase.
             AssetExporter.MeshGeometrySlots = new SemaphoreSlim(meshWorkers);
 
+            var phases = settings.PhaseSet;
+            Console.WriteLine($"Phases: {string.Join(", ", new[] { "assets", "meshes", "maps", "config" }.Where(phases.Contains))}");
             var timings = new List<(string Phase, int Exported, int Total, TimeSpan Time)>();
-            timings.Add(RunAssetPhase("assets", otherFiles, assetWorkers, fileProvider, settings));
-            timings.Add(RunAssetPhase("meshes", meshFiles, meshWorkers, fileProvider, settings));
-            timings.Add(RunMapPhase(fileProvider, settings));
-            timings.Add(RunConfigPhase(fileProvider, settings));
+            if (phases.Contains("assets")) timings.Add(RunAssetPhase("assets", otherFiles, assetWorkers, fileProvider, settings));
+            if (phases.Contains("meshes")) timings.Add(RunAssetPhase("meshes", meshFiles, meshWorkers, fileProvider, settings));
+            if (phases.Contains("maps")) timings.Add(RunMapPhase(fileProvider, settings));
+            if (phases.Contains("config")) timings.Add(RunConfigPhase(fileProvider, settings));
 
             foreach (var (phase, exported, total, time) in timings)
                 Console.WriteLine($"Phase {phase}: {exported}/{total} in {time:mm\\:ss}");

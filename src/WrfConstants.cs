@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using CUE4Parse.UE4.Assets.Exports.Texture;
 using CUE4Parse.UE4.Versions;
 using BatchExport.Enums;
@@ -24,8 +25,18 @@ namespace BatchExport
         /// <summary>Only paths under this root are exported.</summary>
         public const string NeededExportsRoot = "WRFrontiers/Content";
 
-        /// <summary>Asset names with these prefixes are skipped (materials, animations, audio, ...).</summary>
-        public static readonly string[] SkipAssetNamePrefixes = ["M_", "MI_", "MF_", "MLI_", "ABP_", "AS_", "CR_", "AM_", "AKE_"];
+        /// <summary>
+        /// Asset names with these prefixes are skipped (materials, animations, audio, ...). Animation Blueprints
+        /// (ABP_) are exported: the chassis ones hold movement feel values (the jump reaction, the pelvis springs).
+        /// </summary>
+        public static readonly string[] SkipAssetNamePrefixes = ["M_", "MI_", "MF_", "MLI_", "AS_", "CR_", "AM_", "AKE_"];
+
+        /// <summary>
+        /// Asset names exported although a skipped prefix matches them: the chassis Control Rigs
+        /// (CR_*Chassis*), the programs that pose a robot's legs.
+        /// </summary>
+        public static readonly Regex ExportAssetNameExceptions =
+            new(@"^CR_.*Chassis", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>Only textures under these asset-path prefixes (UI icons, robot customization) are decoded to PNG.</summary>
         public static readonly string[] TextureExportDirectories =
@@ -39,6 +50,9 @@ namespace BatchExport
         /// Their JSON is still exported. Ethan confirmed these textures are not used.
         /// </summary>
         public static readonly string[] TextureExportExcludes = ["T_Stickers", "T_Decals"];
+
+        /// <summary>Decompiled Blueprints (pseudo C++) go here, under the export output path, mirroring the asset paths.</summary>
+        public const string BlueprintDecompiledDirectory = "blueprint-decompiled";
 
         /// <summary>Export mesh geometry for meshes (SM_, SK_, SKEL_ prefixes), not just textures.</summary>
         public const bool ExportMeshes = true;
